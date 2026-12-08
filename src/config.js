@@ -21,4 +21,6 @@ module.exports = {
     'postgres://postgres:postgres@localhost:5432/boardgame_meet',
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  // Скільки спроб входу та реєстрації дозволено з однієї IP-адреси за 15 хвилин.
+  authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX) || 30,
 };

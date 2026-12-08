@@ -6,8 +6,15 @@ const db = require('../db');
 const { HttpError, asyncHandler } = require('../errors');
 const { signToken, authRequired } = require('../middleware/auth');
 const { validateRegister, validateLogin } = require('../validators');
+const { createRateLimiter } = require('../middleware/rateLimit');
+const config = require('../config');
 
 const router = express.Router();
+
+// Обмеження спроб входу й реєстрації: захист від підбору паролів і масової реєстрації.
+const WINDOW_MS = 15 * 60 * 1000;
+const authLimiter = createRateLimiter({ windowMs: WINDOW_MS, max: config.authRateLimitMax });
+setInterval(authLimiter.cleanup, WINDOW_MS).unref();
 
 // Фіктивний хеш: порівнюємо з ним, коли email не знайдено,
 // щоб час відповіді не видавав, чи існує такий користувач.
@@ -23,6 +30,7 @@ const publicUser = (row) => ({
 
 router.post(
   '/register',
+  authLimiter.middleware,
   asyncHandler(async (req, res) => {
     const data = validateRegister(req.body);
     const hash = await bcrypt.hash(data.password, 10);
@@ -49,6 +57,7 @@ router.post(
 
 router.post(
   '/login',
+  authLimiter.middleware,
   asyncHandler(async (req, res) => {
     const { email, password } = validateLogin(req.body);
     const { rows } = await db.query(
